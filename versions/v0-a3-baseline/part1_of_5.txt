@@ -1,0 +1,441 @@
+Part 1 of 5 of my project files. Create each file exactly as written between the FILE markers (same path, same content, don't change anything).
+Don't run anything yet, wait for the next part.
+
+===== FILE: package.json =====
+{
+  "name": "smart-campus-a4",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test --test-reporter=spec \"tests/*.test.js\"",
+    "test:v0": "node tools/run-version.js v0",
+    "test:v1": "node tools/run-version.js v1",
+    "test:final": "node tools/run-version.js final"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jsdom": "^24.1.3",
+    "vite": "^5.4.21"
+  },
+  "type": "module"
+}
+===== END FILE: package.json =====
+===== FILE: index.html =====
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Campus Room Availability Checker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="sub">Find a room that fits your group, then check if your time slot is free. Current time: <strong id="now"></strong></p>
+  </header>
+
+  <section class="card">
+    <h3>1. What do you need?</h3>
+    <label>Number of attendees
+      <input id="attendees" type="number" min="1" max="500" step="1" value="1" inputmode="numeric">
+    </label>
+    <p id="attendees-error" class="field-error" hidden></p>
+    <div class="equip-list" id="equipment"></div>
+  </section>
+
+  <section class="card">
+    <h3>2. Choose a room</h3>
+    <ul id="room-list" class="room-list"></ul>
+    <div id="empty-state" class="empty-state" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="room-card">
+      <h2 id="room-name">No room selected</h2>
+      <span id="status-pill" class="pill pill-open" hidden>Open</span>
+    </div>
+    <p class="muted" id="room-meta"></p>
+    <h3 style="margin-top:12px">Existing Bookings</h3>
+    <ul id="bookings" class="bookings"></ul>
+    <div id="timeline" class="timeline"></div>
+    <div class="timeline-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  </section>
+
+  <section class="card">
+    <h3>3. Check a Time Slot</h3>
+    <form id="check-form" novalidate>
+      <div class="row">
+        <label>Start time (HH:MM)<input id="start" type="text" placeholder="e.g. 11:00" autocomplete="off"></label>
+        <label>End time (HH:MM)<input id="end" type="text" placeholder="e.g. 12:00" autocomplete="off"></label>
+      </div>
+      <button id="check" type="submit">Check Availability</button>
+    </form>
+    <div id="result" class="result" role="status" aria-live="polite" hidden></div>
+  </section>
+</main>
+<script type="module">
+  import { mountApp } from "./src/ui/app.js";
+  import { ROOMS, NOW } from "./src/data/rooms.js";
+  mountApp(document, { rooms: ROOMS, now: NOW });
+</script>
+</body>
+</html>
+
+===== END FILE: index.html =====
+===== FILE: style.css =====
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #eef3f2;
+  color: #1f2a37;
+}
+.page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+.page-head { text-align: center; margin-bottom: 16px; }
+.page-head h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.sub, .muted { color: #6b7280; font-size: 0.9rem; margin: 0; }
+.card {
+  background: #fff;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.card h2 { margin: 0; font-size: 1.15rem; }
+.card h3 { margin: 0 0 10px; font-size: 1rem; }
+.room-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pill { font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+.pill-open { color: #15803d; background: #ecfdf3; border-color: #bbf7d0; }
+.pill-blocked { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: #4b5563; }
+.bookings { list-style: none; margin: 0 0 12px; padding: 0; }
+.bookings li { background: #f3f4f6; border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; font-size: 0.9rem; }
+.bookings li.none { background: none; color: #6b7280; padding-left: 0; }
+.timeline { position: relative; height: 26px; background: #1f2937; border-radius: 6px; overflow: hidden; }
+.tl-bar { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; }
+.tl-booked { background: #6b7280; }
+.tl-requested.ok { background: #22c55e; opacity: 0.85; }
+.tl-requested.bad { background: #ef4444; opacity: 0.85; }
+.tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: #facc15; }
+.timeline-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: #9ca3af; margin-top: 4px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row label { flex: 1 1 140px; }
+label { display: block; font-size: 0.85rem; color: #4b5563; }
+input[type="text"], input[type="number"], input:not([type]) {
+  display: block; width: 100%; margin-top: 4px; padding: 9px 10px;
+  border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; background: #f9fafb;
+}
+input.error { border-color: #ef4444; }
+button[type="submit"] {
+  margin-top: 14px; width: 100%; padding: 11px; border: 0; border-radius: 8px;
+  background: #5b5bd6; color: #fff; font-size: 0.95rem; cursor: pointer;
+}
+.result { margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid; }
+.result p { margin: 4px 0 0; font-size: 0.9rem; }
+.result-available { background: #ecfdf3; border-color: #86efac; color: #166534; }
+.result-unavailable { background: #fef9e7; border-color: #fcd34d; color: #92400e; }
+.result-invalid { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+/* A4: filters and room list */
+.equip-list { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; }
+.equip-list label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.field-error { color: #b91c1c; font-size: 0.85rem; margin: 6px 0 0; }
+.room-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.room-option { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #e3e8ee; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.room-option:has(input:checked) { border-color: #5b5bd6; background: #f5f5ff; }
+.room-option input { margin-top: 4px; }
+.room-option .meta { font-size: 0.8rem; color: #6b7280; }
+.tag { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; margin-left: 6px; }
+.tag-blocked { color: #b91c1c; background: #fef2f2; }
+.empty-state { text-align: center; padding: 18px 8px; color: #4b5563; background: #f9fafb; border-radius: 10px; }
+.empty-state strong { display: block; color: #1f2a37; margin-bottom: 4px; }
+@media (max-width: 480px) {
+  .page-head h1 { font-size: 1.3rem; }
+  .room-card { flex-direction: column; align-items: flex-start; }
+}
+
+===== END FILE: style.css =====
+===== FILE: src/data/rooms.js =====
+// Fictional data only. No API, no database.
+// Everything is deep-frozen, so no code can change bookings by accident (AC5).
+
+export const NOW = 540; // fixed current time: 09:00
+
+export const EQUIPMENT = Object.freeze([
+  Object.freeze({ id: 'projector', label: 'Projector' }),
+  Object.freeze({ id: 'whiteboard', label: 'Whiteboard' }),
+  Object.freeze({ id: 'computers', label: 'Computers' }),
+  Object.freeze({ id: 'video-call', label: 'Video call' }),
+]);
+
+const RAW_ROOMS = [
+  { id: 'B-204', name: 'Room B-204', capacity: 30, equipment: ['projector', 'whiteboard'], blocked: false,
+    bookings: [{ start: 600, end: 660, title: 'Software Engineering' }] },
+  { id: 'A101', name: 'Lecture Hall A101', capacity: 40, equipment: ['projector', 'whiteboard'], blocked: false,
+    bookings: [{ start: 780, end: 840, title: 'Calculus I' }] },
+  { id: 'B202', name: 'Seminar Room B202', capacity: 25, equipment: ['whiteboard'], blocked: true,
+    bookings: [] },
+  { id: 'C303', name: 'Computer Lab C303', capacity: 30, equipment: ['projector', 'computers'], blocked: false,
+    bookings: [{ start: 720, end: 840, title: 'Python Lab' }] },
+  { id: 'D104', name: 'Meeting Room D104', capacity: 8, equipment: ['whiteboard', 'video-call'], blocked: false,
+    bookings: [{ start: 570, end: 630, title: 'Club meeting' }, { start: 900, end: 960, title: 'Thesis consult' }] },
+];
+
+export function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const ROOMS = deepFreeze(RAW_ROOMS);
+
+export function findRoom(rooms, id) {
+  return rooms.find((room) => room.id === id) || null;
+}
+
+export function equipmentLabel(id) {
+  const item = EQUIPMENT.find((e) => e.id === id);
+  return item ? item.label : id;
+}
+
+===== END FILE: src/data/rooms.js =====
+===== FILE: src/domain/time.js =====
+// The only place that converts between "HH:MM" and minutes after midnight.
+
+export const DAY_START = 0;
+export const DAY_END = 1440; // 24:00 is a valid end time
+
+// AC1 says "integer minutes". Number.isInteger also rejects booleans and strings,
+// same idea as _is_minute() in my A3 Python version.
+export function isMinute(value) {
+  return Number.isInteger(value);
+}
+
+// "11:00" -> 660, "24:00" -> 1440, anything else -> null
+export function parseTime(text) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(text).trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (minutes > 59) return null;
+  if (hours > 24 || (hours === 24 && minutes !== 0)) return null;
+  return hours * 60 + minutes;
+}
+
+// 660 -> "11:00"
+export function formatTime(totalMinutes) {
+  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const minutes = String(totalMinutes % 60).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function formatRange(start, end) {
+  return `${formatTime(start)}–${formatTime(end)}`;
+}
+
+===== END FILE: src/domain/time.js =====
+===== FILE: src/domain/availability.js =====
+// Booking rules AC1-AC4. Pure functions: no DOM, no global state,
+// they only read the room (AC5). The UI turns the result code into text.
+import { DAY_START, DAY_END, isMinute } from './time.js';
+
+export const MAX_DURATION = 120; // minutes, exactly 120 is allowed (AC2)
+
+export const Reason = Object.freeze({
+  OK: 'OK',
+  BLOCKED: 'BLOCKED',             // AC3 / F3
+  INVALID_RANGE: 'INVALID_RANGE', // AC1: not integers, outside 00:00-24:00, or end <= start
+  NOT_AFTER_NOW: 'NOT_AFTER_NOW', // AC1: start must be strictly after now
+  TOO_LONG: 'TOO_LONG',           // AC2
+  OVERLAP: 'OVERLAP',             // AC4
+});
+
+// Half-open intervals [start, end): touching is not overlapping.
+export function overlaps(a, b) {
+  return a.start < b.end && b.start < a.end;
+}
+
+export function checkAvailability({ start, end, now, room }) {
+  if (room.blocked) return { available: false, reason: Reason.BLOCKED };
+  if (!isMinute(start) || !isMinute(end) || !(DAY_START <= start && start < end && end <= DAY_END)) {
+    return { available: false, reason: Reason.INVALID_RANGE };
+  }
+  if (start <= now) return { available: false, reason: Reason.NOT_AFTER_NOW };
+  if (end - start > MAX_DURATION) return { available: false, reason: Reason.TOO_LONG, duration: end - start };
+  const conflict = room.bookings.find((booking) => overlaps({ start, end }, booking));
+  if (conflict) return { available: false, reason: Reason.OVERLAP, conflict };
+  return { available: true, reason: Reason.OK };
+}
+
+===== END FILE: src/domain/availability.js =====
+===== FILE: src/domain/filter.js =====
+// Room filtering F1-F2. Blocked rooms are NOT removed here on purpose:
+// they stay visible with a "Blocked" tag, and checkAvailability() never says Available for them (F3).
+
+export const MIN_ATTENDEES = 1;
+export const MAX_ATTENDEES = 500;
+
+// "12" -> 12; "", "0", "2.5", "abc" -> null
+export function parseAttendees(text) {
+  const trimmed = String(text).trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= MIN_ATTENDEES && value <= MAX_ATTENDEES ? value : null;
+}
+
+export function matchesRequirements(room, { attendees, equipment = [] }) {
+  const bigEnough = room.capacity >= attendees;                          // F1
+  const hasAll = equipment.every((item) => room.equipment.includes(item)); // F2
+  return bigEnough && hasAll;
+}
+
+export function filterRooms(rooms, requirements) {
+  return rooms.filter((room) => matchesRequirements(room, requirements));
+}
+
+===== END FILE: src/domain/filter.js =====
+===== FILE: src/ui/messages.js =====
+// All user-facing texts in one place (before: copy-pasted inside the submit handler).
+import { Reason, MAX_DURATION } from '../domain/availability.js';
+import { formatTime, formatRange } from '../domain/time.js';
+import { MIN_ATTENDEES, MAX_ATTENDEES } from '../domain/filter.js';
+
+export const INPUT_MESSAGES = {
+  noRoom: 'Choose a room from the list first.',
+  emptyStart: 'Please enter a start time in HH:MM format.',
+  emptyEnd: 'Please enter an end time in HH:MM format.',
+  badStart: (text) => `Start time "${text}" is not a valid time. Use HH:MM, for example 11:00.`,
+  badEnd: (text) => `End time "${text}" is not a valid time. Use HH:MM, for example 12:00.`,
+  badAttendees: `Enter a whole number of attendees from ${MIN_ATTENDEES} to ${MAX_ATTENDEES}.`,
+};
+
+export function availabilityMessage(result, { room, now, startText, endText }) {
+  switch (result.reason) {
+    case Reason.OK:
+      return `${room.name} is free from ${startText} to ${endText}.`;
+    case Reason.BLOCKED:
+      return `${room.name} is blocked, so no time slot can be booked.`;
+    case Reason.INVALID_RANGE:
+      return 'End time must be later than start time.';
+    case Reason.NOT_AFTER_NOW:
+      return `Start time must be after the current time (${formatTime(now)}).`;
+    case Reason.TOO_LONG:
+      return `A booking can be at most ${MAX_DURATION} minutes long (yours is ${result.duration} minutes).`;
+    case Reason.OVERLAP:
+      return `This time overlaps an existing booking (${formatRange(result.conflict.start, result.conflict.end)}). ` +
+        'A booking that starts exactly when another ends is allowed.';
+    default:
+      return 'Unknown result.';
+  }
+}
+
+===== END FILE: src/ui/messages.js =====
+===== FILE: src/ui/render.js =====
+// Presentation only: takes data, writes DOM. No booking rules in here.
+import { DAY_END, formatTime } from '../domain/time.js';
+import { EQUIPMENT, equipmentLabel } from '../data/rooms.js';
+
+const pct = (minutes) => `${(minutes / DAY_END) * 100}%`;
+
+function el(doc, tag, props = {}, children = []) {
+  const node = doc.createElement(tag);
+  Object.entries(props).forEach(([key, value]) => {
+    if (key === 'dataset') Object.assign(node.dataset, value);
+    else if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  });
+  children.forEach((child) => node.append(child));
+  return node;
+}
+
+const equipmentText = (room) => room.equipment.map(equipmentLabel).join(', ');
+
+export function renderEquipmentFilter(container) {
+  const doc = container.ownerDocument;
+  container.replaceChildren(...EQUIPMENT.map((item) =>
+    el(doc, 'label', {}, [el(doc, 'input', { type: 'checkbox', name: 'equipment', value: item.id }), ` ${item.label}`])));
+}
+
+export function renderRoomList(listEl, emptyEl, rooms, selectedId) {
+  const doc = listEl.ownerDocument;
+  listEl.replaceChildren(...rooms.map((room) => {
+    const title = el(doc, 'strong', { textContent: room.name });
+    const parts = [title];
+    if (room.blocked) parts.push(el(doc, 'span', { className: 'tag tag-blocked', textContent: 'Blocked' }));
+    parts.push(el(doc, 'br'), el(doc, 'span', { className: 'meta', textContent: `${room.capacity} seats · ${equipmentText(room)}` }));
+    const radio = el(doc, 'input', { type: 'radio', name: 'room', value: room.id, checked: room.id === selectedId });
+    return el(doc, 'li', {}, [el(doc, 'label', { className: 'room-option', dataset: { roomId: room.id } }, [radio, el(doc, 'span', {}, parts)])]);
+  }));
+  // F4: clear empty state
+  emptyEl.hidden = rooms.length > 0;
+  emptyEl.replaceChildren(
+    el(doc, 'strong', { textContent: 'No rooms match your requirements.' }),
+    'Try fewer attendees or fewer equipment items.',
+  );
+}
+
+export function renderAttendeesError(inputEl, errorEl, message) {
+  errorEl.hidden = !message;
+  errorEl.textContent = message || '';
+  inputEl.classList.toggle('error', !!message);
+}
+
+export function renderRoomDetails(parts, room, now) {
+  const { nameEl, metaEl, pillEl, bookingsEl, timelineEl } = parts;
+  const doc = bookingsEl.ownerDocument;
+  timelineEl.replaceChildren(); // always start clean (A3 note: old bars used to pile up)
+  if (!room) {
+    nameEl.textContent = 'No room selected';
+    metaEl.textContent = 'Pick a room from the list above.';
+    pillEl.hidden = true;
+    bookingsEl.replaceChildren();
+    return;
+  }
+  nameEl.textContent = room.name;
+  metaEl.textContent = `${room.capacity} seats · ${equipmentText(room)}`;
+  pillEl.hidden = false;
+  pillEl.textContent = room.blocked ? 'Blocked' : 'Open';
+  pillEl.className = `pill ${room.blocked ? 'pill-blocked' : 'pill-open'}`;
+  bookingsEl.replaceChildren(...(room.bookings.length === 0
+    ? [el(doc, 'li', { className: 'none', textContent: 'No bookings today.' })]
+    : room.bookings.map((b) => el(doc, 'li', { textContent: `${formatTime(b.start)} – ${formatTime(b.end)} · ${b.title}` }))));
+  timelineEl.append(el(doc, 'div', { className: 'tl-now', style: `left:${pct(now)}` }));
+  room.bookings.forEach((b) => timelineEl.append(bar(doc, b.start, b.end, 'tl-booked')));
+}
+
+export function renderRequestedSlot(timelineEl, start, end, ok) {
+  timelineEl.querySelector('.tl-requested')?.remove();
+  if (start === null || end === null || end <= start) return;
+  timelineEl.append(bar(timelineEl.ownerDocument, start, end, `tl-requested ${ok ? 'ok' : 'bad'}`));
+}
+
+function bar(doc, start, end, cls) {
+  return el(doc, 'div', { className: `tl-bar ${cls}`, style: `left:${pct(start)};width:${pct(end - start)}` });
+}
+
+const TITLES = { available: 'Available', unavailable: 'Unavailable', invalid: 'Invalid input' };
+
+export function renderResult(box, status, reason) {
+  if (!status) { box.hidden = true; return; }
+  const doc = box.ownerDocument;
+  box.hidden = false;
+  box.dataset.status = status;
+  box.className = `result result-${status}`;
+  box.replaceChildren(
+    el(doc, 'strong', { className: 'result-title', textContent: TITLES[status] }),
+    el(doc, 'p', { className: 'result-reason', textContent: reason }),
+  );
+}
+
+===== END FILE: src/ui/render.js =====

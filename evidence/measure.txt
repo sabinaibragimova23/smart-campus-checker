@@ -1,0 +1,42 @@
+Measured on 2026-11-07 16:49:56 (UTC+5)
+
+== v0 (A3 baseline): 1 JS file(s), 121 non-empty non-comment lines, 5 named functions
+    5  minutes -> HH:MM formatting
+    1  HH:MM parsing regex
+    1  overlap condition
+    1  duration limit check (> 120 / MAX_DURATION)
+    5  day length literal 1440
+    4  copy-pasted invalid-input result calls
+    0  equipment label mapping
+   17  TOTAL places
+== v1 (feature, before refactor): 1 JS file(s), 220 non-empty non-comment lines, 10 named functions
+    5  minutes -> HH:MM formatting
+    1  HH:MM parsing regex
+    1  overlap condition
+    1  duration limit check (> 120 / MAX_DURATION)
+    5  day length literal 1440
+    5  copy-pasted invalid-input result calls
+    2  equipment label mapping
+   20  TOTAL places
+== final (refactored): 11 JS file(s), 424 non-empty non-comment lines, 32 named functions
+    2  minutes -> HH:MM formatting
+    1  HH:MM parsing regex
+    1  overlap condition
+    2  duration limit check (> 120 / MAX_DURATION)
+    3  day length literal 1440
+    0  copy-pasted invalid-input result calls
+    1  equipment label mapping
+   10  TOTAL places
+
+Per-file (final):
+   src/availability.js          30 lines
+   src/booking.js               5 lines
+   src/booking.test.js          93 lines
+   src/constants.js             5 lines
+   src/data/rooms.js            34 lines
+   src/domain/availability.js   24 lines
+   src/domain/filter.js         16 lines
+   src/domain/time.js           22 lines
+   src/ui/app.js                83 lines
+   src/ui/messages.js           30 lines
+   src/ui/render.js             82 lines

@@ -1,0 +1,27 @@
+
+> smart-campus-a4@1.0.0 test:v1
+> node tools/run-version.js v1
+
+# UI tests, APP_VERSION=v1
+✔ UI-AC4 touching 11:00-12:00 next to 10:00-11:00 is Available (88.75551ms)
+✔ UI-AC4 overlap 10:30-11:30 is Unavailable and names the booking (21.398834ms)
+✔ UI-AC2 exactly 120 min is Available, 121 min is Unavailable (20.648627ms)
+✔ UI-AC1 start equal to current time 09:00 is Unavailable (13.323024ms)
+✔ UI-AC3 blocked room is Unavailable even for a free slot (13.890499ms)
+✔ UI-AC6 bad input shows a reason instead of a result (20.599876ms)
+✔ UI-AC5 checking never changes the shown bookings (18.977343ms)
+✔ UI-F1 capacity filter: 35 attendees hides B-204 (30), keeps A101 (40); 30 keeps B-204 (12.449817ms)
+✔ UI-F2 equipment filter: Projector + Computers leaves only C303 (20.201533ms)
+✔ UI-F3 blocked room is listed with a Blocked tag but never reported Available (12.746449ms)
+✔ UI-F4 no matching rooms shows an empty state (14.570415ms)
+✔ UI-F4 invalid attendee number shows a field error (9.973986ms)
+✔ UI-F5 switching room re-checks the same slot with the new room bookings (15.287421ms)
+✔ UI-F5 when the selected room is filtered out, the old result is cleared (14.197702ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 637.483704

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Campus Room Availability Checker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="sub">Check if Room B-204 is free for your requested time slot.</p>
+  </header>
+
+  <section class="card room-card">
+    <div>
+      <h2 id="room-name">Room B-204</h2>
+      <p class="muted">Current time: <strong id="now">09:00</strong></p>
+    </div>
+    <span id="status-pill" class="pill pill-open">Open</span>
+  </section>
+
+  <section class="card">
+    <h3>Room Status</h3>
+    <label class="toggle-row">
+      <span>Mark room as blocked (for testing)</span>
+      <input type="checkbox" id="blocked-toggle">
+    </label>
+  </section>
+
+  <section class="card">
+    <h3>Existing Bookings</h3>
+    <ul id="bookings" class="bookings"></ul>
+    <div id="timeline" class="timeline"></div>
+    <div class="timeline-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  </section>
+
+  <section class="card">
+    <h3>Check a Time Slot</h3>
+    <form id="check-form" novalidate>
+      <div class="row">
+        <label>Start time (HH:MM)<input id="start" type="text" placeholder="e.g. 11:00" autocomplete="off"></label>
+        <label>End time (HH:MM)<input id="end" type="text" placeholder="e.g. 12:00" autocomplete="off"></label>
+      </div>
+      <button id="check" type="submit">Check Availability</button>
+    </form>
+    <div id="result" class="result" role="status" aria-live="polite" hidden></div>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
+

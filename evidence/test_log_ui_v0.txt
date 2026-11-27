@@ -1,0 +1,94 @@
+
+> smart-campus-a4@1.0.0 test:v0
+> node tools/run-version.js v0
+
+# UI tests, APP_VERSION=v0
+✔ UI-AC4 touching 11:00-12:00 next to 10:00-11:00 is Available (73.337739ms)
+✔ UI-AC4 overlap 10:30-11:30 is Unavailable and names the booking (20.626126ms)
+✔ UI-AC2 exactly 120 min is Available, 121 min is Unavailable (11.475068ms)
+✔ UI-AC1 start equal to current time 09:00 is Unavailable (8.681044ms)
+✔ UI-AC3 blocked room is Unavailable even for a free slot (9.921115ms)
+✔ UI-AC6 bad input shows a reason instead of a result (13.310694ms)
+✔ UI-AC5 checking never changes the shown bookings (13.473996ms)
+✖ UI-F1 capacity filter: 35 attendees hides B-204 (30), keeps A101 (40); 30 keeps B-204 (7.542375ms)
+✖ UI-F2 equipment filter: Projector + Computers leaves only C303 (10.57623ms)
+✖ UI-F3 blocked room is listed with a Blocked tag but never reported Available (15.728905ms)
+✖ UI-F4 no matching rooms shows an empty state (6.97939ms)
+✖ UI-F4 invalid attendee number shows a field error (5.955751ms)
+✖ UI-F5 switching room re-checks the same slot with the new room bookings (7.200022ms)
+✖ UI-F5 when the selected room is filtered out, the old result is cleared (10.700832ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 7
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 556.315659
+
+✖ failing tests:
+
+test at tests/ui.test.js:73:1
+✖ UI-F1 capacity filter: 35 attendees hides B-204 (30), keeps A101 (40); 30 keeps B-204 (7.542375ms)
+  Error: no attendees filter on this version
+      at Object.setAttendees (file:///home/project/tests/helpers/loadApp.js:69:25)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:75:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at tests/ui.test.js:82:1
+✖ UI-F2 equipment filter: Projector + Computers leaves only C303 (10.57623ms)
+  Error: no equipment filter on this version
+      at Object.toggleEquipment (file:///home/project/tests/helpers/loadApp.js:75:23)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:84:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at tests/ui.test.js:89:1
+✖ UI-F3 blocked room is listed with a Blocked tag but never reported Available (15.728905ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(ui.listedRooms().includes('B202'))
+  
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:91:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/ui.test.js:97:1
+✖ UI-F4 no matching rooms shows an empty state (6.97939ms)
+  Error: no attendees filter on this version
+      at Object.setAttendees (file:///home/project/tests/helpers/loadApp.js:69:25)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:99:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at tests/ui.test.js:105:1
+✖ UI-F4 invalid attendee number shows a field error (5.955751ms)
+  Error: no attendees filter on this version
+      at Object.setAttendees (file:///home/project/tests/helpers/loadApp.js:69:25)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:107:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at tests/ui.test.js:112:1
+✖ UI-F5 switching room re-checks the same slot with the new room bookings (7.200022ms)
+  Error: room A101 is not in the list
+      at Object.selectRoom (file:///home/project/tests/helpers/loadApp.js:56:15)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:116:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+
+test at tests/ui.test.js:125:1
+✖ UI-F5 when the selected room is filtered out, the old result is cleared (10.700832ms)
+  Error: no attendees filter on this version
+      at Object.setAttendees (file:///home/project/tests/helpers/loadApp.js:69:25)
+      at TestContext.<anonymous> (file:///home/project/tests/ui.test.js:129:6)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)

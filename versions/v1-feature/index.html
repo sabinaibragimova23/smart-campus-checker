@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Campus Room Availability Checker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="sub">Find a room that fits your group, then check if your time slot is free. Current time: <strong id="now">09:00</strong></p>
+  </header>
+
+  <section class="card">
+    <h3>1. What do you need?</h3>
+    <label>Number of attendees
+      <input id="attendees" type="number" min="1" max="500" step="1" value="1" inputmode="numeric">
+    </label>
+    <p id="attendees-error" class="field-error" hidden></p>
+    <div class="equip-list" id="equipment"></div>
+  </section>
+
+  <section class="card">
+    <h3>2. Choose a room</h3>
+    <ul id="room-list" class="room-list"></ul>
+    <div id="empty-state" class="empty-state" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="room-card">
+      <h2 id="room-name">No room selected</h2>
+      <span id="status-pill" class="pill pill-open" hidden>Open</span>
+    </div>
+    <p class="muted" id="room-meta"></p>
+    <h3 style="margin-top:12px">Existing Bookings</h3>
+    <ul id="bookings" class="bookings"></ul>
+    <div id="timeline" class="timeline"></div>
+    <div class="timeline-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+  </section>
+
+  <section class="card">
+    <h3>3. Check a Time Slot</h3>
+    <form id="check-form" novalidate>
+      <div class="row">
+        <label>Start time (HH:MM)<input id="start" type="text" placeholder="e.g. 11:00" autocomplete="off"></label>
+        <label>End time (HH:MM)<input id="end" type="text" placeholder="e.g. 12:00" autocomplete="off"></label>
+      </div>
+      <button id="check" type="submit">Check Availability</button>
+    </form>
+    <div id="result" class="result" role="status" aria-live="polite" hidden></div>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
+

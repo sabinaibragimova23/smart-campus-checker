@@ -1,0 +1,1 @@
+compared 107 scenarios (5 rooms x 20 slots + 7 filter cases): 0 differences

@@ -1,0 +1,385 @@
+Part 4 of 5 of my project files. Create each file exactly as written between the FILE markers (same path, same content, don't change anything).
+Don't run anything yet, wait for the next part.
+
+===== FILE: tests/filter.test.js =====
+// Unit tests for room filtering F1-F3 (src/domain/filter.js) on the real fictional catalog.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { filterRooms, matchesRequirements, parseAttendees } from '../src/domain/filter.js';
+import { ROOMS } from '../src/data/rooms.js';
+
+const ids = (rooms) => rooms.map((r) => r.id);
+
+test('catalog has at least four rooms with id, name, capacity, equipment, blocked and own bookings', () => {
+  assert.ok(ROOMS.length >= 4);
+  for (const room of ROOMS) {
+    assert.equal(typeof room.id, 'string');
+    assert.equal(typeof room.name, 'string');
+    assert.ok(Number.isInteger(room.capacity) && room.capacity > 0);
+    assert.ok(Array.isArray(room.equipment));
+    assert.equal(typeof room.blocked, 'boolean');
+    assert.ok(Array.isArray(room.bookings));
+  }
+  assert.equal(new Set(ids(ROOMS)).size, ROOMS.length, 'ids are unique');
+});
+
+test('F1 boundary: exact capacity is enough (30 attendees -> B-204 and C303 with 30 seats stay)', () => {
+  const result = ids(filterRooms(ROOMS, { attendees: 30 }));
+  assert.ok(result.includes('B-204'));
+  assert.ok(result.includes('C303'));
+});
+
+test('F1 boundary: one more than capacity is not (31 attendees -> 30-seat rooms removed)', () => {
+  const result = ids(filterRooms(ROOMS, { attendees: 31 }));
+  assert.deepEqual(result, ['A101']);
+});
+
+test('F2: room must have ALL selected items, not just one', () => {
+  assert.deepEqual(ids(filterRooms(ROOMS, { attendees: 1, equipment: ['projector', 'computers'] })), ['C303']);
+  assert.deepEqual(ids(filterRooms(ROOMS, { attendees: 1, equipment: ['video-call'] })), ['D104']);
+  assert.deepEqual(ids(filterRooms(ROOMS, { attendees: 1, equipment: ['computers', 'video-call'] })), []);
+});
+
+test('F1 + F2 together, and no equipment selected means no equipment requirement', () => {
+  assert.deepEqual(ids(filterRooms(ROOMS, { attendees: 10, equipment: ['whiteboard'] })), ['B-204', 'A101', 'B202']);
+  assert.equal(filterRooms(ROOMS, { attendees: 1, equipment: [] }).length, ROOMS.length);
+});
+
+test('F3: filtering keeps blocked rooms visible (availability check rejects them separately)', () => {
+  const b202 = ROOMS.find((r) => r.id === 'B202');
+  assert.equal(b202.blocked, true);
+  assert.equal(matchesRequirements(b202, { attendees: 20, equipment: ['whiteboard'] }), true);
+});
+
+test('F4: no match returns an empty list (UI shows empty state)', () => {
+  assert.deepEqual(filterRooms(ROOMS, { attendees: 200 }), []);
+});
+
+test('attendees input: only whole numbers 1..500', () => {
+  assert.equal(parseAttendees('12'), 12);
+  assert.equal(parseAttendees(' 30 '), 30);
+  for (const bad of ['', '0', '-3', '2.5', 'abc', '501', '1e2']) assert.equal(parseAttendees(bad), null, bad);
+});
+
+test('filtering does not modify the catalog', () => {
+  const before = JSON.stringify(ROOMS);
+  filterRooms(ROOMS, { attendees: 25, equipment: ['projector'] });
+  assert.equal(JSON.stringify(ROOMS), before);
+});
+
+===== END FILE: tests/filter.test.js =====
+===== FILE: tests/time.test.js =====
+// Unit tests for HH:MM <-> minutes (src/domain/time.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseTime, formatTime, formatRange, isMinute } from '../src/domain/time.js';
+
+test('parseTime accepts HH:MM and H:MM, including 24:00', () => {
+  assert.equal(parseTime('11:00'), 660);
+  assert.equal(parseTime('9:05'), 545);
+  assert.equal(parseTime(' 00:00 '), 0);
+  assert.equal(parseTime('24:00'), 1440);
+});
+
+test('parseTime rejects bad text', () => {
+  for (const bad of ['', 'abc', '11', '11:5', '11:60', '24:01', '25:00', '-1:00', '11.00']) {
+    assert.equal(parseTime(bad), null, bad);
+  }
+});
+
+test('formatTime / formatRange are the inverse of parseTime', () => {
+  assert.equal(formatTime(545), '09:05');
+  assert.equal(formatTime(1440), '24:00');
+  assert.equal(formatRange(600, 660), '10:00–11:00');
+  for (const m of [0, 59, 60, 661, 1439]) assert.equal(parseTime(formatTime(m)), m);
+});
+
+test('isMinute only accepts integers', () => {
+  assert.equal(isMinute(660), true);
+  for (const bad of [660.5, '660', true, null, undefined, NaN]) assert.equal(isMinute(bad), false, String(bad));
+});
+
+===== END FILE: tests/time.test.js =====
+===== FILE: tests/ui.test.js =====
+// UI / integration tests. They drive the real page (index.html + scripts) in jsdom.
+// Same file runs on every version: APP_VERSION=v0 | v1 | final (see tools/run-version.js).
+// Fixed data: now = 09:00, room B-204 has a booking 10:00-11:00 (same as in A3).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadApp } from './helpers/loadApp.js';
+
+// ---------- AC regression checks (A3 behaviour) ----------
+
+test('UI-AC4 touching 11:00-12:00 next to 10:00-11:00 is Available', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  assert.equal(ui.check('11:00', '12:00').status, 'available');
+});
+
+test('UI-AC4 overlap 10:30-11:30 is Unavailable and names the booking', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  const r = ui.check('10:30', '11:30');
+  assert.equal(r.status, 'unavailable');
+  assert.match(r.text, /10:00–11:00/);
+});
+
+test('UI-AC2 exactly 120 min is Available, 121 min is Unavailable', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  assert.equal(ui.check('12:00', '14:00').status, 'available');
+  const r = ui.check('12:00', '14:01');
+  assert.equal(r.status, 'unavailable');
+  assert.match(r.text, /120 minutes/);
+});
+
+test('UI-AC1 start equal to current time 09:00 is Unavailable', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  const r = ui.check('09:00', '09:30');
+  assert.equal(r.status, 'unavailable');
+  assert.match(r.text, /after the current time/);
+});
+
+test('UI-AC3 blocked room is Unavailable even for a free slot', async () => {
+  const ui = await loadApp();
+  ui.blockRoomForTest();
+  const r = ui.check('11:00', '12:00');
+  assert.equal(r.status, 'unavailable');
+  assert.match(r.text, /blocked/i);
+});
+
+test('UI-AC6 bad input shows a reason instead of a result', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  let r = ui.check('abc', '12:00');
+  assert.equal(r.status, 'invalid');
+  assert.match(r.text, /not a valid time/);
+  r = ui.check('', '12:00');
+  assert.equal(r.status, 'invalid');
+  assert.match(r.text, /start time/i);
+});
+
+test('UI-AC5 checking never changes the shown bookings', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  const before = ui.bookings();
+  ui.check('11:00', '12:00');
+  ui.check('11:30', '12:30');
+  ui.check('10:30', '11:30');
+  assert.deepEqual(ui.bookings(), before);
+  assert.equal(before.length, 1);
+});
+
+// ---------- New feature F1-F5 ----------
+
+test('UI-F1 capacity filter: 35 attendees hides B-204 (30), keeps A101 (40); 30 keeps B-204', async () => {
+  const ui = await loadApp();
+  ui.setAttendees(35);
+  assert.ok(!ui.listedRooms().includes('B-204'));
+  assert.ok(ui.listedRooms().includes('A101'));
+  ui.setAttendees(30);
+  assert.ok(ui.listedRooms().includes('B-204'));
+});
+
+test('UI-F2 equipment filter: Projector + Computers leaves only C303', async () => {
+  const ui = await loadApp();
+  ui.toggleEquipment('projector');
+  ui.toggleEquipment('computers');
+  assert.deepEqual(ui.listedRooms(), ['C303']);
+});
+
+test('UI-F3 blocked room is listed with a Blocked tag but never reported Available', async () => {
+  const ui = await loadApp();
+  assert.ok(ui.listedRooms().includes('B202'));
+  assert.match(ui.text('label[data-room-id="B202"]'), /Blocked/);
+  ui.selectRoom('B202');
+  assert.equal(ui.check('11:00', '12:00').status, 'unavailable');
+});
+
+test('UI-F4 no matching rooms shows an empty state', async () => {
+  const ui = await loadApp();
+  ui.setAttendees(200);
+  assert.deepEqual(ui.listedRooms(), []);
+  assert.ok(ui.visible('#empty-state'));
+  assert.match(ui.text('#empty-state'), /No rooms match/);
+});
+
+test('UI-F4 invalid attendee number shows a field error', async () => {
+  const ui = await loadApp();
+  ui.setAttendees(0);
+  assert.ok(ui.visible('#attendees-error'));
+  assert.deepEqual(ui.listedRooms(), []);
+});
+
+test('UI-F5 switching room re-checks the same slot with the new room bookings', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  assert.equal(ui.check('10:30', '11:30').status, 'unavailable'); // B-204 is busy 10:00-11:00
+  ui.selectRoom('A101'); // A101 is busy 13:00-14:00 only
+  assert.equal(ui.result().status, 'available');
+  assert.deepEqual(ui.bookings(), ['13:00 – 14:00 · Calculus I']);
+  ui.selectRoom('C303'); // C303 is busy 12:00-14:00
+  assert.equal(ui.check('13:00', '13:30').status, 'unavailable');
+  ui.selectRoom('A101');
+  assert.equal(ui.result().status, 'unavailable');
+});
+
+test('UI-F5 when the selected room is filtered out, the old result is cleared', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  ui.check('11:00', '12:00');
+  ui.setAttendees(35); // B-204 has 30 seats
+  assert.equal(ui.result().status, 'hidden');
+  const r = ui.check('11:00', '12:00');
+  assert.equal(r.status, 'invalid');
+  assert.match(r.text, /Choose a room/);
+});
+
+===== END FILE: tests/ui.test.js =====
+===== FILE: tools/run-version.js =====
+// Runs the UI test file against one version: node tools/run-version.js v0|v1|final
+// (sets APP_VERSION in a way that also works on Windows)
+import { spawnSync } from 'node:child_process';
+
+const version = process.argv[2] || 'final';
+console.log(`# UI tests, APP_VERSION=${version}`);
+const res = spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'tests/ui.test.js'], {
+  stdio: 'inherit',
+  env: { ...process.env, APP_VERSION: version },
+});
+process.exit(res.status ?? 1);
+
+===== END FILE: tools/run-version.js =====
+===== FILE: tools/compare-behaviour.js =====
+// Refactoring check: feed the same inputs to v1 (before refactor) and final (after)
+// and compare the exact status + message the user sees. Prints every difference.
+import { loadApp } from '../tests/helpers/loadApp.js';
+
+const rooms = ['B-204', 'A101', 'B202', 'C303', 'D104'];
+const slots = [
+  ['11:00', '12:00'], ['10:30', '11:30'], ['12:00', '14:00'], ['12:00', '14:01'], ['09:00', '09:30'],
+  ['09:01', '10:00'], ['08:00', '08:30'], ['13:00', '12:00'], ['12:00', '12:00'], ['22:00', '24:00'],
+  ['23:00', '24:01'], ['abc', '12:00'], ['11:00', 'xyz'], ['', '12:00'], ['11:00', ''], ['10:00', '11:00'],
+  ['14:00', '15:00'], ['15:30', '16:30'], ['9:30', '10:30'], ['11:60', '12:00'],
+];
+
+let cases = 0;
+let diffs = 0;
+for (const room of rooms) {
+  for (const [s, e] of slots) {
+    const out = [];
+    for (const v of ['v1', 'final']) {
+      const ui = await loadApp(v);
+      ui.selectRoom(room);
+      const r = ui.check(s, e);
+      out.push(`${r.status} | ${r.text}`);
+    }
+    cases++;
+    if (out[0] !== out[1]) {
+      diffs++;
+      console.log(`DIFF ${room} ${s}-${e}\n  v1:    ${out[0]}\n  final: ${out[1]}`);
+    }
+  }
+}
+// filtering scenarios
+const filterCases = [[1, []], [30, []], [31, []], [8, ['video-call']], [1, ['projector', 'computers']], [200, []], [10, ['whiteboard']]];
+for (const [n, eq] of filterCases) {
+  const out = [];
+  for (const v of ['v1', 'final']) {
+    const ui = await loadApp(v);
+    ui.setAttendees(n);
+    eq.forEach((id) => ui.toggleEquipment(id));
+    out.push(ui.listedRooms().join(',') + ' | empty=' + ui.visible('#empty-state'));
+  }
+  cases++;
+  if (out[0] !== out[1]) { diffs++; console.log(`DIFF filter ${n} ${eq}\n  v1: ${out[0]}\n  final: ${out[1]}`); }
+}
+console.log(`compared ${cases} scenarios (${rooms.length} rooms x ${slots.length} slots + ${filterCases.length} filter cases): ${diffs} differences`);
+process.exit(diffs ? 1 : 0);
+
+===== END FILE: tools/compare-behaviour.js =====
+===== FILE: tools/compare-baseline.js =====
+// AC regression check against the A3 baseline: room B-204 only (the one room v0 has).
+import { loadApp } from '../tests/helpers/loadApp.js';
+const slots = [['11:00','12:00'],['10:30','11:30'],['12:00','14:00'],['12:00','14:01'],['09:00','09:30'],['09:01','10:00'],
+  ['13:00','12:00'],['12:00','12:00'],['22:00','24:00'],['23:00','24:01'],['abc','12:00'],['11:00','xyz'],['','12:00'],['11:00',''],
+  ['10:00','11:00'],['9:30','10:30'],['11:60','12:00'],['08:00','08:30']];
+let diffs = 0;
+for (const [s, e] of slots) {
+  const out = [];
+  for (const v of ['v0', 'final']) { const ui = await loadApp(v); ui.selectRoom('B-204'); const r = ui.check(s, e); out.push(`${r.status} | ${r.text}`); }
+  if (out[0] !== out[1]) { diffs++; console.log(`DIFF ${s}-${e}\n  v0:    ${out[0]}\n  final: ${out[1]}`); }
+}
+console.log(`compared ${slots.length} B-204 scenarios v0 vs final: ${diffs} differences`);
+
+===== END FILE: tools/compare-baseline.js =====
+===== FILE: tools/measure.js =====
+// Counts duplicated logic + structure for each version. Plain regex search over the JS source,
+// so anyone can re-run it: node tools/measure.js
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const versions = {
+  'v0 (A3 baseline)': ['versions/v0-a3-baseline/main.js'],
+  'v1 (feature, before refactor)': ['versions/v1-feature/main.js'],
+  'final (refactored)': walk('src'),
+};
+function walk(dir) {
+  return readdirSync(dir).flatMap((f) => { const p = path.join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+}
+// each pattern = one kind of logic; every match = one place that implements it
+const patterns = {
+  'minutes -> HH:MM formatting': /Math\.floor\([^)]*\/ 60\)/g,
+  'HH:MM parsing regex': /\\d\{1,2\}\):\(\\d\{2\}\)/g,
+  'overlap condition': /start < [\w.]*end && [\w.]*start < end|a\.start < b\.end/g,
+  'duration limit check (> 120 / MAX_DURATION)': /> 120\b|> MAX_DURATION/g,
+  'day length literal 1440': /\b1440\b/g,
+  'copy-pasted invalid-input result calls': /showResult\('invalid'/g,
+  'equipment label mapping': /equipmentNames\[e\]|map\(equipmentLabel\)/g,
+};
+const rows = [];
+for (const [name, files] of Object.entries(versions)) {
+  const src = files.map((f) => readFileSync(f, 'utf8'));
+  const all = src.join('\n').replace(/\/\/.*$/gm, ''); // ignore comments
+  const counts = Object.fromEntries(Object.entries(patterns).map(([k, re]) => [k, (all.match(re) || []).length]));
+  const loc = src.reduce((n, s) => n + s.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//')).length, 0);
+  const fns = (all.match(/function \w+\s*\(|export function \w+/g) || []).length;
+  rows.push({ name, files: files.length, loc, fns, counts });
+}
+console.log('Measured on ' + new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Almaty' }) + ' (UTC+5)\n');
+for (const r of rows) {
+  console.log(`== ${r.name}: ${r.files} JS file(s), ${r.loc} non-empty non-comment lines, ${r.fns} named functions`);
+  let total = 0;
+  for (const [k, v] of Object.entries(r.counts)) { console.log(`   ${String(v).padStart(2)}  ${k}`); total += v; }
+  console.log(`   ${String(total).padStart(2)}  TOTAL places`);
+}
+console.log('\nPer-file (final):');
+for (const f of versions['final (refactored)']) {
+  const s = readFileSync(f, 'utf8');
+  console.log(`   ${f.padEnd(28)} ${s.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//')).length} lines`);
+}
+
+===== END FILE: tools/measure.js =====
+===== FILE: tools/mutation-check.sh =====
+#!/usr/bin/env bash
+# Breaks one operator at a time, runs the suite, restores the file.
+# A mutation is "caught" if at least one test fails.
+cd "$(dirname "$0")/.."
+run() { # file  from  to  label
+  cp "$1" "$1.bak"
+  sed -i "s/$2/$3/" "$1"
+  if grep -q "$3" "$1"; then
+    out=$(node --test --test-reporter=spec "tests/*.test.js" 2>&1 | grep -E "^ℹ (pass|fail)" | tr '\n' ' ')
+    echo "$4 -> $out"
+  else echo "$4 -> pattern not found"; fi
+  mv "$1.bak" "$1"
+}
+run src/domain/availability.js 'a.start < b.end \&\& b.start < a.end' 'a.start <= b.end \&\& b.start <= a.end' "overlap < changed to <= "
+run src/domain/availability.js 'end - start > MAX_DURATION' 'end - start >= MAX_DURATION' "duration > changed to >= "
+run src/domain/availability.js 'if (start <= now)' 'if (start < now)' "start <= now changed to < "
+run src/domain/filter.js 'room.capacity >= attendees' 'room.capacity > attendees' "capacity >= changed to > "
+run src/domain/filter.js 'equipment.every(' 'equipment.some(' "equipment every() changed to some()"
+run src/domain/availability.js 'if (room.blocked) return' 'if (false) return' "blocked check removed"
+
+===== END FILE: tools/mutation-check.sh =====

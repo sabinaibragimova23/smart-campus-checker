@@ -1,0 +1,6 @@
+overlap < changed to <=  -> ℹ pass 36 ℹ fail 5 
+duration > changed to >=  -> ℹ pass 38 ℹ fail 3 
+start <= now changed to <  -> ℹ pass 39 ℹ fail 2 
+capacity >= changed to >  -> ℹ pass 39 ℹ fail 2 
+equipment every() changed to some() -> ℹ pass 25 ℹ fail 16 
+blocked check removed -> ℹ pass 38 ℹ fail 3 

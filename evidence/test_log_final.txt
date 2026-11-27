@@ -1,0 +1,53 @@
+
+> smart-campus-a4@1.0.0 test
+> node --test --test-reporter=spec "tests/*.test.js"
+
+✔ AC2 boundary: exactly 120 minutes (720-840) is available (1.993557ms)
+✔ AC2 boundary: 121 minutes (720-841) is rejected as TOO_LONG (0.202792ms)
+✔ AC4 boundary: touching intervals are allowed on both sides (660-720 and 560-600) (0.108801ms)
+✔ AC4 boundary: overlapping by 1 minute is rejected (659-720 and 560-601) (0.120861ms)
+✔ AC4 overlap variants: partial, contains, inside (0.215451ms)
+✔ AC4 overlaps() helper treats intervals as half-open (0.100901ms)
+✔ AC3 / F3: a blocked room is never available, even for a free valid slot (0.108411ms)
+✔ AC1: start must be strictly after now (540 rejected, 541 accepted) (0.095761ms)
+✔ AC1: day bounds and order (reversed, zero length, 24:00, past 24:00, negative) (0.261932ms)
+✔ AC1: non-integer minutes are rejected, not crashing (ported from A3 _is_minute) (0.339183ms)
+✔ AC4 with several unsorted bookings uses all of them (0.174162ms)
+✔ AC5: checking does not change bookings (deep compare + data is frozen) (0.526794ms)
+✔ Room switching uses the chosen room bookings, not another room (F5 logic) (0.10232ms)
+✔ deepFreeze also freezes nested arrays (0.089311ms)
+✔ catalog has at least four rooms with id, name, capacity, equipment, blocked and own bookings (0.787047ms)
+✔ F1 boundary: exact capacity is enough (30 attendees -> B-204 and C303 with 30 seats stay) (0.196522ms)
+✔ F1 boundary: one more than capacity is not (31 attendees -> 30-seat rooms removed) (1.344762ms)
+✔ F2: room must have ALL selected items, not just one (0.141651ms)
+✔ F1 + F2 together, and no equipment selected means no equipment requirement (0.198612ms)
+✔ F3: filtering keeps blocked rooms visible (availability check rejects them separately) (0.113831ms)
+✔ F4: no match returns an empty list (UI shows empty state) (0.137462ms)
+✔ attendees input: only whole numbers 1..500 (0.177361ms)
+✔ filtering does not modify the catalog (0.280042ms)
+✔ parseTime accepts HH:MM and H:MM, including 24:00 (0.681666ms)
+✔ parseTime rejects bad text (0.168032ms)
+✔ formatTime / formatRange are the inverse of parseTime (0.173142ms)
+✔ isMinute only accepts integers (0.193501ms)
+✔ UI-AC4 touching 11:00-12:00 next to 10:00-11:00 is Available (72.858774ms)
+✔ UI-AC4 overlap 10:30-11:30 is Unavailable and names the booking (23.493261ms)
+✔ UI-AC2 exactly 120 min is Available, 121 min is Unavailable (14.578075ms)
+✔ UI-AC1 start equal to current time 09:00 is Unavailable (9.551642ms)
+✔ UI-AC3 blocked room is Unavailable even for a free slot (10.205318ms)
+✔ UI-AC6 bad input shows a reason instead of a result (10.312728ms)
+✔ UI-AC5 checking never changes the shown bookings (19.006113ms)
+✔ UI-F1 capacity filter: 35 attendees hides B-204 (30), keeps A101 (40); 30 keeps B-204 (9.676283ms)
+✔ UI-F2 equipment filter: Projector + Computers leaves only C303 (13.961239ms)
+✔ UI-F3 blocked room is listed with a Blocked tag but never reported Available (9.771114ms)
+✔ UI-F4 no matching rooms shows an empty state (12.133493ms)
+✔ UI-F4 invalid attendee number shows a field error (6.813878ms)
+✔ UI-F5 switching room re-checks the same slot with the new room bookings (11.062395ms)
+✔ UI-F5 when the selected room is filtered out, the old result is cleared (8.304291ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 725.95838
