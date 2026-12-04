@@ -151,3 +151,18 @@ test('UI-P12 duration 121 is Invalid input', async () => {
   assert.match(r.text, /1 to 120/);
 });
 
+
+test('Issue #2: 121 minutes says the duration is too long and keeps bookings', async () => {
+  const ui = await loadApp();
+  ui.selectRoom('B-204');
+  const before = ui.bookings();
+  const r = ui.check('11:00', 121);
+  assert.equal(r.status, 'invalid');
+  assert.match(r.text, /too long/);
+  assert.match(r.text, /120 minutes/);
+  assert.deepEqual(ui.bookings(), before);
+  const zero = ui.check('11:00', 0);
+  assert.equal(zero.status, 'invalid');
+  assert.doesNotMatch(zero.text, /too long/);
+  assert.equal(ui.check('11:00', 120).status, 'available');
+});
