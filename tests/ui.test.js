@@ -164,4 +164,5 @@ test('Issue #2: 121 minutes says the duration is too long and keeps bookings', a
   const zero = ui.check('11:00', 0);
   assert.equal(zero.status, 'invalid');
   assert.doesNotMatch(zero.text, /too long/);
+  assert.equal(ui.check('11:00', 120).status, 'available');
 });
