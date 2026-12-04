@@ -37,6 +37,7 @@ export function mountApp(doc, { rooms, now }) {
       [startText.trim() === '', ui.start, INPUT_MESSAGES.emptyStart],
       [durationText.trim() === '', ui.duration, INPUT_MESSAGES.emptyDuration],
       [parseTime(startText) === null, ui.start, INPUT_MESSAGES.badStart(startText)],
+      [/^\d+$/.test(durationText.trim()) && Number(durationText.trim()) > 120, ui.duration, INPUT_MESSAGES.tooLongDuration(durationText.trim())],
       [/^\d+$/.test(durationText.trim()) === false, ui.duration, INPUT_MESSAGES.badDuration(durationText)],
     ];
     const failed = checks.find(([bad]) => bad);

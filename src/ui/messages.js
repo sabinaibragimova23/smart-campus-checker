@@ -9,6 +9,7 @@ export const INPUT_MESSAGES = {
   emptyDuration: 'Please enter a duration in minutes (1 to 120).',
   badStart: (text) => `Start time "${text}" is not a valid time. Use HH:MM, for example 11:00.`,
   badDuration: (text) => `Duration "${text}" is not valid. Enter a whole number of minutes from 1 to 120.`,
+  tooLongDuration: (text) => `Duration ${text} minutes is too long. The maximum is ${MAX_DURATION} minutes (2 hours), so enter a number from 1 to 120.`,
   badAttendees: `Enter a whole number of attendees from ${MIN_ATTENDEES} to ${MAX_ATTENDEES}.`,
 };
 
